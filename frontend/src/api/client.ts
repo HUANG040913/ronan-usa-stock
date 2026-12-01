@@ -1,12 +1,16 @@
 import type {
+  AiDevicesResponse,
   AlertCondition,
   AlertHistoryItem,
   ChartRange,
   EarningsCalendarEvent,
+  GammaStrikeResponse,
   PriceAlert,
   PushConfig,
   RepeatMode,
+  ScreenerListResponse,
   SearchResult,
+  StockBuySignal,
   StockChartResponse,
   StockFundamentals,
   StockQuote,
@@ -81,6 +85,10 @@ export const api = {
     request<StockFundamentals>(
       `/api/stocks/${encodeURIComponent(symbol)}/fundamentals`
     ),
+  getBuySignal: (symbol: string) =>
+    request<StockBuySignal>(
+      `/api/stocks/${encodeURIComponent(symbol)}/buy-signal`
+    ),
 
   getEarningsCalendar: () => request<EarningsCalendarEvent[]>("/api/earnings"),
 
@@ -126,4 +134,21 @@ export const api = {
     request<{ sent: number; failed: number; removed: number }>("/api/push/test", {
       method: "POST",
     }),
+
+  getTech50: (refresh = false) =>
+    request<ScreenerListResponse>(
+      `/api/screener/tech50${refresh ? "?refresh=true" : ""}`
+    ),
+  getSemi30: (refresh = false) =>
+    request<ScreenerListResponse>(
+      `/api/screener/semi30${refresh ? "?refresh=true" : ""}`
+    ),
+  getGammaStrike: (refresh = false) =>
+    request<GammaStrikeResponse>(
+      `/api/screener/gamma-strike${refresh ? "?refresh=true" : ""}`
+    ),
+  getAiDevices: (refresh = false) =>
+    request<AiDevicesResponse>(
+      `/api/screener/ai-devices${refresh ? "?refresh=true" : ""}`
+    ),
 };

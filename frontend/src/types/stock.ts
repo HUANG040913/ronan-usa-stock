@@ -165,3 +165,111 @@ export interface PushConfig {
   public_key: string;
   subscription_count: number;
 }
+
+export type BuySignalType = "PULLBACK" | "OVERSOLD" | "OVERSOLD_WEAK" | "NONE";
+
+export interface BuyCheckItem {
+  label: string;
+  passed: boolean;
+  detail: string;
+  severity: "pass" | "fail" | "warn";
+}
+
+export interface StockBuySignal {
+  symbol: string;
+  profile: "tech" | "semi";
+  profile_label: string;
+  signal: BuySignalType;
+  signal_label: string;
+  summary: string;
+  price: number | null;
+  ma50: number | null;
+  ma50_diff_pct: number | null;
+  ma200: number | null;
+  rsi14: number | null;
+  bb_lower: number | null;
+  checks: BuyCheckItem[];
+}
+
+export interface ScreenerStockItem {
+  symbol: string;
+  name: string;
+  price: number | null;
+  change: number | null;
+  change_percent: number | null;
+  ma50: number | null;
+  ma50_diff_pct: number | null;
+  ma200?: number | null;
+  rsi14: number | null;
+  buy_signal: BuySignalType;
+  buy_signal_label: string;
+  updated_at: string;
+}
+
+export interface ScreenerListResponse {
+  key: string;
+  title: string;
+  market_status: MarketStatus;
+  items: ScreenerStockItem[];
+  updated_at: string;
+}
+
+export type GammaSignalLevel = "STRIKE" | "WATCH" | "WAIT";
+
+export interface GammaStrikeItem {
+  symbol: string;
+  name: string;
+  role: string;
+  underlying: string;
+  price: number | null;
+  change_percent: number | null;
+  ma50: number | null;
+  ma50_diff_pct: number | null;
+  ma200: number | null;
+  above_ma200: boolean | null;
+  rsi14: number | null;
+  bb_lower: number | null;
+  below_bb_lower: boolean;
+  drawdown_20d_pct: number | null;
+  signal: GammaSignalLevel;
+  signal_label: string;
+  strategy_tag: string;
+  reasons: string[];
+  suggested_action: string;
+  signal_score: number;
+  updated_at: string;
+}
+
+export interface GammaStrikeResponse {
+  protocol_name: string;
+  market_status: MarketStatus;
+  strike_count: number;
+  watch_count: number;
+  wait_count: number;
+  items: GammaStrikeItem[];
+  updated_at: string;
+}
+
+export interface AiDeviceStockItem {
+  symbol: string;
+  name: string;
+  category: string;
+  category_label: string;
+  role: string;
+  price: number | null;
+  change_percent: number | null;
+  change_1m_pct: number | null;
+  ma50: number | null;
+  ma50_diff_pct: number | null;
+  rsi14: number | null;
+  vol_ratio: number | null;
+  is_volume_surge: boolean;
+  updated_at: string;
+}
+
+export interface AiDevicesResponse {
+  categories: Record<string, string>;
+  market_status: MarketStatus;
+  items: AiDeviceStockItem[];
+  updated_at: string;
+}

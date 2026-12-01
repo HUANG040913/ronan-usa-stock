@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.database import init_db
-from app.routers import alerts, auth, earnings, push, stocks, watchlist
+from app.routers import alerts, auth, earnings, push, screener, stocks, watchlist
 from app.services.alert_worker import check_alerts_once
 
 logging.basicConfig(
@@ -78,3 +78,4 @@ app.include_router(stocks.router)
 app.include_router(earnings.router)
 app.include_router(alerts.router)
 app.include_router(push.router)
+app.include_router(screener.router)

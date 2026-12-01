@@ -165,3 +165,138 @@ def test_auth_and_alerts_and_push_crud(api_client: TestClient):
     )
     assert unsub.status_code == 200
     assert api_client.get("/api/push/config").json()["subscription_count"] == 0
+
+
+def test_gamma_strike_hybrid_signals():
+    from app.services.screener import TickerMetrics, evaluate_gamma_strike
+
+    # Strategy A: Above MA200, pullback near MA50, RSI <= 40 -> STRIKE
+    sig_a, _, tag_a, _, _, score_a = evaluate_gamma_strike(
+        TickerMetrics(
+            price=101.0,
+            ma50=100.0,
+            ma50_diff_pct=1.0,
+            ma200=90.0,
+            rsi14=38.0,
+            bb_lower=94.0,
+            drawdown_20d_pct=-8.0,
+        )
+    )
+    assert sig_a == "STRIKE"
+    assert "策略A" in tag_a
+    assert score_a >= 80
+
+    # Strategy B heavy panic: RSI <= 28 and 20D drawdown <= -20% -> STRIKE
+    sig_b, _, tag_b, _, _, score_b = evaluate_gamma_strike(
+        TickerMetrics(
+            price=40.0,
+            ma50=52.0,
+            ma50_diff_pct=-23.1,
+            ma200=55.0,
+            rsi14=24.5,
+            bb_lower=41.0,
+            drawdown_20d_pct=-24.0,
+        )
+    )
+    assert sig_b == "STRIKE"
+    assert "策略B" in tag_b
+    assert score_b >= 90
+
+    # Watch zone: below MA50 & RSI 44 -> WATCH
+    sig_w, _, _, _, _, _ = evaluate_gamma_strike(
+        TickerMetrics(
+            price=95.0,
+            ma50=100.0,
+            ma50_diff_pct=-5.0,
+            ma200=90.0,
+            rsi14=44.0,
+            bb_lower=88.0,
+            drawdown_20d_pct=-9.0,
+        )
+    )
+    assert sig_w == "WATCH"
+
+    # Wait zone: overheated RSI 74 -> WAIT
+    sig_wait, _, _, reasons, _, _ = evaluate_gamma_strike(
+        TickerMetrics(
+            price=120.0,
+            ma50=100.0,
+            ma50_diff_pct=20.0,
+            ma200=85.0,
+            rsi14=74.0,
+            bb_lower=95.0,
+            drawdown_20d_pct=-0.5,
+        )
+    )
+    assert sig_wait == "WAIT"
+    assert any("過熱" in r for r in reasons)
+
+
+def test_screener_metrics_and_universes():
+    import pandas as pd
+    from app.data.universes import AI_DEVICES_UNIVERSE, GAMMA_STRIKE_TOP_10, SEMI_TOP_30, TECH_TOP_50
+    from app.services.screener import compute_ticker_metrics
+
+    assert len(TECH_TOP_50) == 50
+    assert len(SEMI_TOP_30) == 30
+    assert len(GAMMA_STRIKE_TOP_10) == 10
+    assert len(AI_DEVICES_UNIVERSE) >= 24
+
+    closes = pd.Series([100.0 + i * 0.4 for i in range(60)])
+    volumes = pd.Series([1_000_000.0] * 59 + [2_500_000.0])
+    m = compute_ticker_metrics(closes, volumes)
+    assert m.price == round(100.0 + 59 * 0.4, 2)
+    assert m.ma50 is not None
+    assert m.rsi14 is not None and m.rsi14 > 70.0
+    assert m.vol_ratio == 2.5
+
+
+def test_stock_buy_signal_differentiated_thresholds():
+    from app.services.screener import TickerMetrics, evaluate_stock_buy_signal
+
+    # -4.0% from MA50: Semi allows -5%..+2.5% -> PULLBACK; Tech allows -3%..+2% -> NONE
+    metrics = TickerMetrics(
+        price=96.0,
+        ma50=100.0,
+        ma50_diff_pct=-4.0,
+        ma200=85.0,
+        rsi14=42.0,
+        bb_lower=92.0,
+    )
+    semi_sig = evaluate_stock_buy_signal("NVDA", metrics, profile="semi")
+    tech_sig = evaluate_stock_buy_signal("MSFT", metrics, profile="tech")
+    assert semi_sig.signal == "PULLBACK"
+    assert tech_sig.signal == "NONE"
+
+    # Oversold above MA200 -> OVERSOLD (優質急殺)
+    dip_bull = evaluate_stock_buy_signal(
+        "AAPL",
+        TickerMetrics(
+            price=180.0,
+            ma50=200.0,
+            ma50_diff_pct=-10.0,
+            ma200=170.0,
+            rsi14=29.0,
+            bb_lower=182.0,
+        ),
+        profile="tech",
+    )
+    assert dip_bull.signal == "OVERSOLD"
+    assert dip_bull.signal_label == "優質急殺"
+
+    # Oversold below MA200 -> OVERSOLD_WEAK (弱勢反彈)
+    dip_bear = evaluate_stock_buy_signal(
+        "INTC",
+        TickerMetrics(
+            price=20.0,
+            ma50=25.0,
+            ma50_diff_pct=-20.0,
+            ma200=28.0,
+            rsi14=27.0,
+            bb_lower=21.0,
+        ),
+        profile="semi",
+    )
+    assert dip_bear.signal == "OVERSOLD_WEAK"
+    assert dip_bear.signal_label == "弱勢反彈"
+

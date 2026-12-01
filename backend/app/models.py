@@ -206,3 +206,113 @@ class PushSubscriptionCreate(BaseModel):
 
 class LoginRequest(BaseModel):
     password: str
+
+
+BuySignalType = Literal["PULLBACK", "OVERSOLD", "OVERSOLD_WEAK", "NONE"]
+
+
+class BuyCheckItem(BaseModel):
+    label: str
+    passed: bool
+    detail: str
+    severity: Literal["pass", "fail", "warn"] = "pass"
+
+
+class StockBuySignal(BaseModel):
+    symbol: str
+    profile: Literal["tech", "semi"]
+    profile_label: str
+    signal: BuySignalType = "NONE"
+    signal_label: str = ""
+    summary: str = ""
+    price: float | None = None
+    ma50: float | None = None
+    ma50_diff_pct: float | None = None
+    ma200: float | None = None
+    rsi14: float | None = None
+    bb_lower: float | None = None
+    checks: list[BuyCheckItem] = Field(default_factory=list)
+
+
+class ScreenerStockItem(BaseModel):
+    symbol: str
+    name: str
+    price: float | None = None
+    change: float | None = None
+    change_percent: float | None = None
+    ma50: float | None = None
+    ma50_diff_pct: float | None = None
+    ma200: float | None = None
+    rsi14: float | None = None
+    buy_signal: BuySignalType = "NONE"
+    buy_signal_label: str = ""
+    updated_at: str
+
+
+class ScreenerListResponse(BaseModel):
+    key: str
+    title: str
+    market_status: MarketStatusResponse
+    items: list[ScreenerStockItem]
+    updated_at: str
+
+
+GammaSignalLevel = Literal["STRIKE", "WATCH", "WAIT"]
+
+
+class GammaStrikeItem(BaseModel):
+    symbol: str
+    name: str
+    role: str = ""
+    underlying: str = ""
+    price: float | None = None
+    change_percent: float | None = None
+    ma50: float | None = None
+    ma50_diff_pct: float | None = None
+    ma200: float | None = None
+    above_ma200: bool | None = None
+    rsi14: float | None = None
+    bb_lower: float | None = None
+    below_bb_lower: bool = False
+    drawdown_20d_pct: float | None = None
+    signal: GammaSignalLevel = "WAIT"
+    signal_label: str = "觀望"
+    strategy_tag: str = "觀望"
+    reasons: list[str] = Field(default_factory=list)
+    suggested_action: str = ""
+    signal_score: int = 0
+    updated_at: str
+
+
+class GammaStrikeResponse(BaseModel):
+    protocol_name: str
+    market_status: MarketStatusResponse
+    strike_count: int
+    watch_count: int
+    wait_count: int
+    items: list[GammaStrikeItem]
+    updated_at: str
+
+
+class AiDeviceStockItem(BaseModel):
+    symbol: str
+    name: str
+    category: str
+    category_label: str
+    role: str
+    price: float | None = None
+    change_percent: float | None = None
+    change_1m_pct: float | None = None
+    ma50: float | None = None
+    ma50_diff_pct: float | None = None
+    rsi14: float | None = None
+    vol_ratio: float | None = None
+    is_volume_surge: bool = False
+    updated_at: str
+
+
+class AiDevicesResponse(BaseModel):
+    categories: dict[str, str]
+    market_status: MarketStatusResponse
+    items: list[AiDeviceStockItem]
+    updated_at: str

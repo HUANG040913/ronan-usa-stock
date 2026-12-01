@@ -1,24 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bell, CalendarDays, LineChart, Settings } from "lucide-react";
+import { Bell, Cpu, Crosshair, LineChart, Settings } from "lucide-react";
 import { api, ApiError } from "./api/client";
 import type { MarketStatus, StockQuote } from "./types/stock";
 import { useSettings } from "./hooks/useSettings";
 import { usePush } from "./hooks/usePush";
 import { LoginScreen } from "./components/LoginScreen";
-import { WatchlistPage } from "./pages/WatchlistPage";
+import { MarketPage } from "./pages/MarketPage";
+import { PlaybookPage } from "./pages/PlaybookPage";
+import { AiDevicesPage } from "./pages/AiDevicesPage";
+import { TrackerPage } from "./pages/TrackerPage";
 import { StockDetailPage } from "./pages/StockDetailPage";
-import { EarningsPage } from "./pages/EarningsPage";
-import { AlertsPage } from "./pages/AlertsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
-type TabKey = "watchlist" | "earnings" | "alerts" | "settings";
+type TabKey = "market" | "playbook" | "ai_devices" | "tracker" | "settings";
 
 export function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authEnabled, setAuthEnabled] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
 
-  const [tab, setTab] = useState<TabKey>("watchlist");
+  const [tab, setTab] = useState<TabKey>("market");
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
     const sym = params.get("symbol");
@@ -71,7 +72,6 @@ export function App() {
     push.refreshStatus();
   }, [authenticated, fetchWatchlist, push.refreshStatus]);
 
-  // Auto-refresh watchlist when open & market active
   useEffect(() => {
     if (!authenticated || settings.autoRefreshSeconds <= 0) return;
     const id = setInterval(() => {
@@ -135,22 +135,30 @@ export function App() {
             onBack={() => setSelectedSymbol(null)}
             onToggleWatchlist={handleToggleWatchlist}
           />
-        ) : tab === "watchlist" ? (
-          <WatchlistPage
-            items={watchlist}
+        ) : tab === "market" ? (
+          <MarketPage
+            watchlist={watchlist}
             marketStatus={marketStatus}
-            loading={loadingWatchlist}
-            refreshing={refreshing}
+            loadingWatchlist={loadingWatchlist}
+            refreshingWatchlist={refreshing}
             scheme={settings.colorScheme}
-            onRefresh={() => fetchWatchlist(true)}
+            onRefreshWatchlist={() => fetchWatchlist(true)}
             onSelectSymbol={(sym) => setSelectedSymbol(sym)}
             onRemoveSymbol={handleRemoveSymbol}
             onStockAdded={() => fetchWatchlist(false)}
           />
-        ) : tab === "earnings" ? (
-          <EarningsPage onSelectSymbol={(sym) => setSelectedSymbol(sym)} />
-        ) : tab === "alerts" ? (
-          <AlertsPage
+        ) : tab === "playbook" ? (
+          <PlaybookPage
+            scheme={settings.colorScheme}
+            onSelectSymbol={(sym) => setSelectedSymbol(sym)}
+          />
+        ) : tab === "ai_devices" ? (
+          <AiDevicesPage
+            scheme={settings.colorScheme}
+            onSelectSymbol={(sym) => setSelectedSymbol(sym)}
+          />
+        ) : tab === "tracker" ? (
+          <TrackerPage
             isPushSubscribed={push.isSubscribed}
             onGoSettings={() => setTab("settings")}
             onSelectSymbol={(sym) => setSelectedSymbol(sym)}
@@ -169,14 +177,15 @@ export function App() {
         )}
       </main>
 
-      {/* Native iOS-style frosted bottom Tab Bar */}
+      {/* Native iOS-style frosted 5-Tab Bar */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-[#0b101d]/90 backdrop-blur-xl safe-bottom">
-        <div className="mx-auto grid max-w-xl grid-cols-4 px-2 py-1.5">
+        <div className="mx-auto grid max-w-xl grid-cols-5 px-1.5 py-1.5">
           {(
             [
-              ["watchlist", "自選股", LineChart],
-              ["earnings", "財報日曆", CalendarDays],
-              ["alerts", "到價提醒", Bell],
+              ["market", "行情", LineChart],
+              ["playbook", "我的玩法", Crosshair],
+              ["ai_devices", "AI 裝置", Cpu],
+              ["tracker", "提醒/財報", Bell],
               ["settings", "設定", Settings],
             ] as const
           ).map(([key, label, Icon]) => {

@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   BellPlus,
+  CheckCircle2,
   RefreshCw,
+  ShieldCheck,
   Star,
   Trash2,
+  XCircle,
 } from "lucide-react";
 import { api } from "../api/client";
 import type {
   ChartRange,
   ColorScheme,
   PriceAlert,
+  StockBuySignal,
   StockChartResponse,
   StockFundamentals,
   StockQuote,
@@ -48,6 +53,7 @@ export function StockDetailPage({
   const [chart, setChart] = useState<StockChartResponse | null>(null);
   const [chartLoading, setChartLoading] = useState(true);
   const [fundamentals, setFundamentals] = useState<StockFundamentals | null>(null);
+  const [buySignal, setBuySignal] = useState<StockBuySignal | null>(null);
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [showAlertModal, setShowAlertModal] = useState(false);
@@ -76,6 +82,10 @@ export function StockDetailPage({
     api
       .getFundamentals(symbol)
       .then(setFundamentals)
+      .catch(() => {});
+    api
+      .getBuySignal(symbol)
+      .then(setBuySignal)
       .catch(() => {});
   }, [symbol, loadQuoteAndAlerts]);
 
@@ -221,6 +231,81 @@ export function StockDetailPage({
         onRangeChange={setRange}
         scheme={scheme}
       />
+
+      {/* Buy-Point Checklist Card */}
+      {buySignal && buySignal.checks.length > 0 && (
+        <div
+          className={`rounded-2xl border p-4 space-y-3 ${
+            buySignal.signal === "PULLBACK"
+              ? "border-emerald-500/40 bg-emerald-950/20"
+              : buySignal.signal === "OVERSOLD"
+              ? "border-sky-500/40 bg-sky-950/20"
+              : buySignal.signal === "OVERSOLD_WEAK"
+              ? "border-amber-500/40 bg-amber-950/20"
+              : "border-slate-800/80 bg-[#111827]"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-sky-400 shrink-0" />
+              <h2 className="text-sm font-bold text-white">買點健檢清單</h2>
+              <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
+                {buySignal.profile_label}
+              </span>
+            </div>
+
+            {buySignal.signal !== "NONE" ? (
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold shrink-0 ${
+                  buySignal.signal === "PULLBACK"
+                    ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
+                    : buySignal.signal === "OVERSOLD"
+                    ? "border-sky-500/40 bg-sky-500/20 text-sky-300"
+                    : "border-amber-500/40 bg-amber-500/20 text-amber-300"
+                }`}
+              >
+                {buySignal.signal === "PULLBACK"
+                  ? "🟢 "
+                  : buySignal.signal === "OVERSOLD"
+                  ? "🔵 "
+                  : "⚠️ "}
+                {buySignal.signal_label}
+              </span>
+            ) : (
+              <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-400">
+                觀望中
+              </span>
+            )}
+          </div>
+
+          <p className="rounded-xl bg-slate-900/75 px-3 py-2 text-xs text-slate-200 leading-relaxed">
+            {buySignal.summary}
+          </p>
+
+          <div className="space-y-2">
+            {buySignal.checks.map((c) => (
+              <div
+                key={c.label}
+                className="flex items-start gap-2.5 rounded-xl border border-slate-800/70 bg-slate-900/60 px-3 py-2"
+              >
+                {c.severity === "pass" ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                ) : c.severity === "warn" ? (
+                  <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+                ) : (
+                  <XCircle className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
+                )}
+                <div className="min-w-0 text-xs">
+                  <div className="font-semibold text-slate-200">{c.label}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                    {c.detail}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 52-Week Range Bar */}
       {pos52 !== null && (

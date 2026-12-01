@@ -6,12 +6,14 @@ from app.auth import require_auth
 from app.models import (
     MarketStatusResponse,
     SearchResult,
+    StockBuySignal,
     StockChartResponse,
     StockFundamentals,
     StockQuote,
 )
 from app.services.market_data import market_data_service
 from app.services.market_hours import get_market_status
+from app.services.screener import screener_service
 
 router = APIRouter(
     prefix="/api/stocks",
@@ -48,3 +50,16 @@ async def get_stock_chart(
 @router.get("/{symbol}/fundamentals", response_model=StockFundamentals)
 async def get_stock_fundamentals(symbol: str) -> StockFundamentals:
     return await market_data_service.get_fundamentals(symbol)
+
+
+@router.get("/{symbol}/buy-signal", response_model=StockBuySignal)
+async def get_stock_buy_signal(symbol: str) -> StockBuySignal:
+    next_earnings: str | None = None
+    try:
+        fund = await market_data_service.get_fundamentals(symbol)
+        next_earnings = fund.next_earnings_date
+    except Exception:
+        pass
+    return await screener_service.get_stock_buy_signal(
+        symbol, next_earnings_date=next_earnings
+    )
